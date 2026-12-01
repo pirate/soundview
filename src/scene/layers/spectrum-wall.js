@@ -305,7 +305,7 @@ function freqToCanvasY(freqHz) {
 function buildLabels() {
   const container = document.createElement('div');
   container.id = 'spectrogram-labels';
-  document.body.appendChild(container);
+  (document.getElementById('soundview') ?? document.body).appendChild(container);
 
   // Frequency labels for the cochleagram
   const freqs = [
@@ -383,7 +383,9 @@ export function createSpectrumWall(sampleRate = SAMPLE_RATE, fftSize = FFT_SIZE,
   canvas.width = CANVAS_W;
   canvas.height = CANVAS_H;
   canvas.id = 'spectrogram';
-  document.body.appendChild(canvas);
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', 'Live spectrogram, pitch, harmonics, and chords');
+  (document.getElementById('soundview') ?? document.body).appendChild(canvas);
   buildLabels();
 
   const ctx = canvas.getContext('2d', { willReadFrequently: false });
@@ -396,7 +398,7 @@ export function createSpectrumWall(sampleRate = SAMPLE_RATE, fftSize = FFT_SIZE,
   overlay.height = CANVAS_H;
   overlay.id = 'spectrogram-overlay';
   overlay.style.cssText = 'position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:1;pointer-events:none';
-  document.body.appendChild(overlay);
+  (document.getElementById('soundview') ?? document.body).appendChild(overlay);
   const oCtx = overlay.getContext('2d');
 
   // ── BTrack beat tracker (Adam Stark, 2014) — proper implementation ──

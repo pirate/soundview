@@ -3,15 +3,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>soundview</title>
+
+  <title>soundview — Real-time microphone spectrogram and pitch visualizer</title>
+  <meta name="description" content="See microphone audio as a live scrolling spectrogram with pitch, chord, harmonic, and timbre analysis. Explore speech and music directly in your browser.">
+  <meta name="author" content="Nick Sweeting">
+  <link rel="canonical" href="https://pirate.github.io/soundview/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="soundview">
+  <meta property="og:title" content="soundview — Real-time microphone spectrogram and pitch visualizer">
+  <meta property="og:url" content="https://pirate.github.io/soundview/">
+  <meta property="og:description" content="See microphone audio as a live scrolling spectrogram with pitch, chord, harmonic, and timbre analysis. Explore speech and music directly in your browser.">
+  <meta property="og:image" content="https://pirate.github.io/soundview/assets/share.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="soundview scrolling spectrogram with pitch, harmonic, and chord displays">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="soundview — Real-time microphone spectrogram and pitch visualizer">
+  <meta name="twitter:description" content="See microphone audio as a live scrolling spectrogram with pitch, chord, harmonic, and timbre analysis. Explore speech and music directly in your browser.">
+  <meta name="twitter:image" content="https://pirate.github.io/soundview/assets/share.jpg">
+  <meta name="twitter:image:alt" content="soundview scrolling spectrogram with pitch, harmonic, and chord displays">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "soundview", "url": "https://pirate.github.io/soundview/", "description": "See microphone audio as a live scrolling spectrogram with pitch, chord, harmonic, and timbre analysis. Explore speech and music directly in your browser.", "image": "https://pirate.github.io/soundview/assets/share.jpg", "applicationCategory": "MultimediaApplication", "author": {"@type": "Person", "name": "Nick Sweeting", "url": "https://github.com/pirate"}, "sameAs": "https://github.com/pirate/soundview"}</script>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles/main.css">
 </head>
 <body>
+  <main id="soundview" aria-labelledby="site-title">
   <div id="overlay">
     <div id="overlay-content">
-      <h1>soundview</h1>
-      <p>a visual universe for sound</p>
+      <h1 id="site-title"><a class="project-source" href="https://github.com/pirate/soundview" aria-label="soundview on GitHub">soundview</a></h1>
+      <p><button type="button" class="project-trigger" popovertarget="project-links" title="Source and related projects" aria-label="a visual universe for sound — source and related projects">a visual universe for sound</button></p>
       <button id="start-btn">click to start</button>
     </div>
   </div>
@@ -19,6 +40,18 @@
     <label>sens <input type="range" id="sensitivity" min="-30" max="30" value="-12" step="1"><span id="sensitivity-val">-12</span>dB</label>
     <label>speed <input type="range" id="scroll-speed" min="1" max="20" value="8" step="1"><span id="scroll-speed-val">8</span>px</label>
   </div>
+  </main>
   <script type="module" src="./src/main.js"></script>
+<nav id="project-links" popover aria-label="Source and related projects">
+  <strong>Source and related projects</strong>
+  <a href="https://github.com/pirate/soundview">soundview on GitHub</a>
+  <a href="https://github.com/pirate">Nick Sweeting on GitHub</a>
+  <a href="https://pirate.github.io/mac-hardware-toys/">Mac Hardware Toys</a>
+  <a href="https://pirate.github.io/itunes-visualizer/">iTunes Classic Visualizer</a>
+  <a href="https://pirate.github.io/unkernel-compose/">unkernel-compose</a>
+  <a href="https://github.com/MTG/essentia.js">Essentia.js</a>
+  <a href="https://github.com/adamstark/BTrack">BTrack</a>
+  <button type="button" popovertarget="project-links" popovertargetaction="hide">Close</button>
+</nav>
 </body>
 </html>
