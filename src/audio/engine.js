@@ -1,5 +1,7 @@
 // Mic capture, AudioContext, and full-spectrum analyser
 
+import { createPCMAnalyser } from './spectrum.js';
+
 let audioContext = null;
 let sourceNode = null;
 let inputGain = null;
@@ -21,13 +23,21 @@ export async function initAudio() {
   inputGain.gain.value = 1.0;
   sourceNode.connect(inputGain);
 
-  // Full-spectrum analyser for pitch detection, harmonicity, spectral shape
-  fullAnalyser = audioContext.createAnalyser();
-  fullAnalyser.fftSize = 8192;
-  fullAnalyser.smoothingTimeConstant = 0;
-  inputGain.connect(fullAnalyser);
+  // Read the newest waveform once the graph is running. Keep roughly 46 ms
+  // of bass history at common device rates, including 96 kHz interfaces.
+  const waveform = audioContext.createAnalyser();
+  waveform.fftSize = 2 ** Math.round(Math.log2(audioContext.sampleRate * 2048 / 44100));
+  inputGain.connect(waveform);
+  fullAnalyser = createPCMAnalyser(target => waveform.getFloatTimeDomainData(target),
+    audioContext.sampleRate, waveform.fftSize);
 
-  return { audioContext, inputGain, fullAnalyser };
+  // Close notes need narrower bins than the scrolling spectrum. Keep this
+  // native FFT on the same input so chord recognition retains its resolution.
+  const noteAnalyser = audioContext.createAnalyser();
+  noteAnalyser.fftSize = Math.min(32768, 4 * waveform.fftSize);
+  noteAnalyser.smoothingTimeConstant = 0;
+  inputGain.connect(noteAnalyser);
+  return { audioContext, inputGain, fullAnalyser, noteAnalyser };
 }
 
 export function getAudioContext() { return audioContext; }

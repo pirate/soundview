@@ -35,7 +35,7 @@ let fullTimeDomain = null;
 let fullFreqData = null;
 let sampleRate = 44100;
 
-export function initFeatures(analyser, sr) {
+export function initFeatures(analyser, sr, noteFFTSize = analyser.fftSize) {
   fullAnalyser = analyser;
   sampleRate = sr;
   fullTimeDomain = new Float32Array(analyser.fftSize);
@@ -45,11 +45,11 @@ export function initFeatures(analyser, sr) {
   store.noiseFloor = 0.01;
 
   initFormants(sr, analyser.fftSize);
-  initChroma(sr, analyser.fftSize);
+  initChroma(sr, noteFFTSize);
   initTimbre(sr, analyser.fftSize);
 }
 
-export function updateFeatures() {
+export function updateFeatures(noteSpectrum) {
   if (!fullAnalyser) return;
 
   // ══════════════════════════════════════════════════
@@ -443,7 +443,7 @@ export function updateFeatures() {
   // ══════════════════════════════════════════════════
   // 11. CHROMA + KEY/CHORD DETECTION
   // ══════════════════════════════════════════════════
-  updateChroma();
+  updateChroma(noteSpectrum);
 
   // ══════════════════════════════════════════════════
   // 12. TIMBRE DESCRIPTORS (MFCCs, tristimulus, inharmonicity)

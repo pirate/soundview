@@ -44,7 +44,7 @@ export function resetChroma() {
   store.chroma.fill(0);
 }
 
-export function updateChroma() {
+export function updateChroma(spectrum = store.spectrumDb) {
   const binHz = sampleRate / fftSize;
   const numBins = Math.min(SPECTRUM_BINS, fftSize / 2);
   const rawChroma = new Float32Array(12);
@@ -55,9 +55,9 @@ export function updateChroma() {
 
   // Fold ALL FFT bins into chroma — no spectral gating at the bin level.
   for (let i = minBin; i <= maxBin; i++) {
-    if (store.spectrumDb[i] < -90) continue; // noise gate
+    if (spectrum[i] < -90) continue; // noise gate
     const freq = i * binHz;
-    const power = Math.pow(10, store.spectrumDb[i] / 10);
+    const power = Math.pow(10, spectrum[i] / 10);
 
     // MIDI note → pitch class (0=C, 1=C#, ..., 11=B)
     const midi = 12 * Math.log2(freq / 440) + 69;

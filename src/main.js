@@ -13,19 +13,24 @@ const startBtn = document.getElementById('start-btn');
 startBtn.addEventListener('click', async () => {
   try {
     // 1. Audio pipeline
-    const { audioContext, inputGain, fullAnalyser } = await initAudio();
+    const { audioContext, inputGain, fullAnalyser, noteAnalyser } = await initAudio();
     createFilterbank(audioContext, inputGain);
     initPitch(audioContext.sampleRate);
-    initFeatures(fullAnalyser, audioContext.sampleRate);
+    initFeatures(fullAnalyser, audioContext.sampleRate, noteAnalyser.fftSize);
+    const noteSpectrum = new Float32Array(noteAnalyser.frequencyBinCount);
 
     // 2. Scene (no canvas needed — spectrogram creates its own)
     initScene();
 
     // 3. Pre-render hook: extract audio features each frame
-    setPreRenderHook(updateFeatures);
+    setPreRenderHook(() => {
+      noteAnalyser.getFloatFrequencyData(noteSpectrum);
+      for (let i = 0; i < noteSpectrum.length; i++) noteSpectrum[i] = Math.max(-150, noteSpectrum[i]);
+      updateFeatures(noteSpectrum);
+    });
 
     // 4. Visual layers
-    addLayer(createSpectrumWall());
+    addLayer(createSpectrumWall(audioContext.sampleRate, fullAnalyser.fftSize, noteSpectrum));
 
     // 5. Control sliders
     const sensSlider = document.getElementById('sensitivity');

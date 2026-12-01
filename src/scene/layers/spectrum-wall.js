@@ -11,14 +11,13 @@ const MAX_VOICES = 4;
 let _dmpScores = null;
 let _dmpBinHz, _dmpMinBin, _dmpMaxBin;
 
-function detectMultiPitch(spectrumDb, sampleRate, fftSize) {
-  if (!_dmpScores) {
-    _dmpBinHz = SAMPLE_RATE / FFT_SIZE;
+function detectMultiPitch(spectrumDb, binHz) {
+  if (_dmpBinHz !== binHz) {
+    _dmpBinHz = binHz;
     _dmpMinBin = Math.floor(60 / _dmpBinHz);
-    _dmpMaxBin = Math.min(Math.floor(2000 / _dmpBinHz), SPECTRUM_BINS - 1);
+    _dmpMaxBin = Math.min(Math.floor(2000 / _dmpBinHz), spectrumDb.length - 1);
     _dmpScores = new Float32Array(_dmpMaxBin + 1);
   }
-  const binHz = _dmpBinHz;
   const minBin = _dmpMinBin;
   const maxBin = _dmpMaxBin;
   const numHarmonics = 8;
@@ -31,7 +30,7 @@ function detectMultiPitch(spectrumDb, sampleRate, fftSize) {
     let count = 0;
     for (let h = 1; h <= numHarmonics; h++) {
       const hBin = b * h;
-      if (hBin >= SPECTRUM_BINS) break;
+      if (hBin >= spectrumDb.length) break;
       const weight = 1 / h;
       const db = spectrumDb[hBin];
       const power = Math.pow(10, db / 20);
@@ -106,7 +105,6 @@ const FREQ_LO = 50;
 const FREQ_HI = 16000;
 const SAMPLE_RATE = 44100;
 const FFT_SIZE = 8192;
-const BIN_HZ = SAMPLE_RATE / FFT_SIZE;
 
 // Piecewise frequency mapping: compress extremes, expand 200-8000Hz
 // 30 rows for 50-200Hz | 240 rows for 200-8000Hz | 30 rows for 8000-16000Hz
@@ -138,12 +136,6 @@ function freqToRow(freq) {
     return ZONE_LO_ROWS + ZONE_MID_ROWS + (ZONE_HI_ROWS - 1) * Math.log(freq / ZONE_HI_FREQ) / Math.log(FREQ_HI / ZONE_HI_FREQ);
   }
   return NUM_FREQ_ROWS - 1;
-}
-
-// Pre-compute FFT bin indices for each frequency row
-const rowBins = new Int32Array(NUM_FREQ_ROWS);
-for (let r = 0; r < NUM_FREQ_ROWS; r++) {
-  rowBins[r] = Math.round(rowToFreq(r) / BIN_HZ);
 }
 
 // ── Perceptual compression settings ──
@@ -381,7 +373,12 @@ function buildLabels() {
   container.appendChild(mfccLabel);
 }
 
-export function createSpectrumWall() {
+export function createSpectrumWall(sampleRate = SAMPLE_RATE, fftSize = FFT_SIZE, noteSpectrum) {
+  // Frequency labels stay in Hz at every capture rate. Resolve the short
+  // spectrum at each row and keep the narrower bins for note overlays.
+  const binCount = fftSize / 2;
+  const rowBins = Float64Array.from({ length: NUM_FREQ_ROWS }, (_, r) => rowToFreq(r) * fftSize / sampleRate);
+  const binHz = noteSpectrum ? sampleRate / (2 * noteSpectrum.length) : sampleRate / fftSize;
   const canvas = document.createElement('canvas');
   canvas.width = CANVAS_W;
   canvas.height = CANVAS_H;
@@ -520,14 +517,17 @@ export function createSpectrumWall() {
       ctx.drawImage(canvas, -scrollSpeed, 0);
       ctx.clearRect(SCROLL_W - scrollSpeed, 0, scrollSpeed, CANVAS_H);
 
-      const spectrum = storeRef.spectrumDb;
+      const source = storeRef.spectrumDb;
+      const spectrum = noteSpectrum ?? source;
       const s = storeRef;
 
       // ── Cochleagram via ImageData (pixel-perfect, no fillRect overhead) ──
       curGamma.fill(0);
       for (let r = 0; r < NUM_FREQ_ROWS; r++) {
-        const bin = Math.min(SPECTRUM_BINS - 1, rowBins[r]);
-        const raw = (spectrum[bin] + sensitivity - DB_FLOOR) / DB_RANGE;
+        const pos = rowBins[r], bin = Math.floor(pos);
+        const db = bin >= binCount ? -150 : source[bin]
+          + (pos - bin) * (source[Math.min(bin + 1, binCount - 1)] - source[bin]);
+        const raw = (db + sensitivity - DB_FLOOR) / DB_RANGE;
         const gated = Math.max(0, raw - 0.08) / 0.92;
         curGamma[r] = Math.pow(Math.min(1, gated), GAMMA);
       }
@@ -615,7 +615,7 @@ export function createSpectrumWall() {
 
       // Detect voices once — used for cochleagram lines, top-freq band, and arrows
       const voices = s.signalPresent
-        ? detectMultiPitch(spectrum, SAMPLE_RATE, FFT_SIZE)
+        ? detectMultiPitch(spectrum, binHz)
         : [];
       const VOICE_COLORS = [
         [255, 120, 0],
@@ -760,7 +760,6 @@ export function createSpectrumWall() {
       if (f0 === 0 && voices.length > 0) {
         f0 = voices[0].freq;
       }
-      const binHz = SAMPLE_RATE / FFT_SIZE;
 
       let dominantRow = -1, dominantAmp = 0;
       for (let row = 0; row < HARM_ROWS; row++) {
@@ -778,7 +777,7 @@ export function createSpectrumWall() {
           const hFreq2 = f0 * (h2 + 1);
           const bin1 = Math.round(hFreq1 / binHz);
           const bin2 = Math.round(hFreq2 / binHz);
-          if (bin1 > 0 && bin1 < SPECTRUM_BINS && bin2 > 0 && bin2 < SPECTRUM_BINS) {
+          if (bin1 > 0 && bin1 < spectrum.length && bin2 > 0 && bin2 < spectrum.length) {
             const db1 = spectrum[bin1];
             const db2 = spectrum[bin2];
             const pow1 = Math.pow(10, db1 / 20);
@@ -795,7 +794,7 @@ export function createSpectrumWall() {
         if (f0 > 0) {
           const hFreq = f0 * (hFloat + 1);
           const centerBin = Math.round(hFreq / binHz);
-          if (centerBin > 3 && centerBin < SPECTRUM_BINS - 3) {
+          if (centerBin > 3 && centerBin < spectrum.length - 3) {
             const here = spectrum[centerBin];
             const below = (spectrum[centerBin - 3] + spectrum[centerBin - 2]) / 2;
             const above = (spectrum[centerBin + 2] + spectrum[centerBin + 3]) / 2;
@@ -810,7 +809,7 @@ export function createSpectrumWall() {
         if (f0 > 0) {
           const hFreq = f0 * (hFloat + 1);
           const centerBin = Math.round(hFreq / binHz);
-          if (centerBin > 5 && centerBin < SPECTRUM_BINS - 5) {
+          if (centerBin > 5 && centerBin < spectrum.length - 5) {
             const peak = spectrum[centerBin];
             // Noise floor from bins away from harmonics
             let noiseSum = 0;

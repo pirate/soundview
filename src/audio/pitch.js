@@ -7,9 +7,14 @@ const MAX_FREQ = 800;   // Hz — human voice tops out ~500Hz, instruments ~800H
 // Pre-allocated buffers
 let nsdf = null;        // normalized square difference function
 let sampleRate = 44100;
+let stride = 1;
+const downsampled = new Float32Array(2048);
 
 export function initPitch(sr) {
-  sampleRate = sr;
+  // Pitch is limited to 800 Hz. Group high-rate input before autocorrelation
+  // so a 96 kHz microphone keeps the same bass range and work per frame.
+  stride = Math.max(1, Math.round(sr / 44100));
+  sampleRate = sr / stride;
   const maxLag = Math.ceil(sampleRate / MIN_FREQ);
   nsdf = new Float32Array(maxLag);
 }
@@ -19,9 +24,18 @@ export function initPitch(sr) {
  * Returns { freq, confidence } where freq=0 means no pitch detected.
  */
 export function detectPitch(buffer) {
-  // Use at most 2048 samples — more doesn't improve pitch accuracy
-  // and causes performance issues + false detections with large FFT buffers
-  const bufLen = Math.min(buffer.length, 2048);
+  const bufLen = Math.min(Math.floor(buffer.length / stride), downsampled.length);
+  const start = buffer.length - bufLen * stride;
+  if (stride > 1) {
+    for (let i = 0, pos = start; i < bufLen; i++) {
+      let sum = 0;
+      for (let j = 0; j < stride; j++) sum += buffer[pos++];
+      downsampled[i] = sum / stride;
+    }
+    buffer = downsampled;
+  } else if (start) {
+    buffer = buffer.subarray(start);
+  }
   const minLag = Math.floor(sampleRate / MAX_FREQ);
   const maxLag = Math.min(Math.ceil(sampleRate / MIN_FREQ), bufLen >> 1);
 
@@ -31,16 +45,17 @@ export function detectPitch(buffer) {
 
   // Compute normalized square difference function (NSDF)
   // This is the core of the YIN algorithm
-  for (let tau = minLag; tau < maxLag; tau++) {
+  for (let tau = minLag - 1; tau < maxLag; tau++) {
     let acf = 0;  // autocorrelation
     let e1 = 0;   // energy term 1
     let e2 = 0;   // energy term 2
     const len = bufLen - tau;
 
     for (let i = 0; i < len; i++) {
-      acf += buffer[i] * buffer[i + tau];
-      e1 += buffer[i] * buffer[i];
-      e2 += buffer[i + tau] * buffer[i + tau];
+      const a = buffer[i], b = buffer[i + tau];
+      acf += a * b;
+      e1 += a * a;
+      e2 += b * b;
     }
 
     const denom = e1 + e2;
@@ -56,7 +71,13 @@ export function detectPitch(buffer) {
   let peakLag = 0;
   let peakVal = 0;
 
-  for (let tau = minLag; tau < maxLag - 1; tau++) {
+  // For bass notes the search can start on the descending shoulder of the
+  // zero-lag peak. It is self-correlation, not a period of the waveform.
+  let firstLag = minLag;
+  if (nsdf[minLag] < nsdf[minLag - 1]) {
+    while (firstLag < maxLag && nsdf[firstLag] > 0) firstLag++;
+  }
+  for (let tau = firstLag; tau < maxLag - 1; tau++) {
     if (nsdf[tau] > 0) {
       if (!inPositive) {
         inPositive = true;
