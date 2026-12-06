@@ -1,3 +1,6 @@
+import { latestAudioQueue } from './pcm.js';
+import { setCaptionIsolation } from './isolation.js';
+
 const button = document.getElementById('captions-toggle');
 const status = document.getElementById('captions-status');
 const transcript = document.getElementById('captions-text');
@@ -30,6 +33,7 @@ export function initCaptions(context, input, { onActive, onWords }) {
       sessionToStop.node.port.close();
     }
     sessionToStop.worker?.terminate();
+    sessionToStop.audioQueue = undefined;
     button.setAttribute('aria-pressed', 'false');
     onActive(false);
     transcript.replaceChildren();
@@ -69,9 +73,11 @@ export function initCaptions(context, input, { onActive, onWords }) {
               channelCount: 1, channelCountMode: 'explicit',
             });
             current.node.onprocessorerror = fail;
-            current.node.port.onmessage = ({ data: audio }) => {
-              if (session !== current) return;
+            current.audioQueue = latestAudioQueue(audio => {
               current.worker.postMessage({ type: 'audio', ...audio }, [audio.pcm.buffer]);
+            });
+            current.node.port.onmessage = ({ data: audio }) => {
+              if (session === current) current.audioQueue.push(audio);
             };
             input.connect(current.node);
             // The worklet outputs silence; connecting keeps it scheduled without mic playback.
@@ -80,6 +86,8 @@ export function initCaptions(context, input, { onActive, onWords }) {
           } catch (error) {
             fail(error);
           }
+        } else if (data.type === 'audio-done') {
+          current.audioQueue?.done();
         } else if (data.type === 'caption') {
           onWords(data.words);
           const line = document.createElement('div');
@@ -96,8 +104,12 @@ export function initCaptions(context, input, { onActive, onWords }) {
 
   button.addEventListener('click', () => {
     savePreference(!session);
+    setCaptionIsolation(!session);
     if (session) stop(session);
     else start();
   });
-  if (captionsPreferred()) start();
+  if (captionsPreferred()) {
+    setCaptionIsolation(true);
+    start();
+  }
 }

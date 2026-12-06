@@ -11,6 +11,8 @@ export default defineConfig({
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: 'assets/share.jpg',
         source: readFileSync(new URL('./assets/share.jpg', import.meta.url)) });
+      this.emitFile({ type: 'asset', fileName: 'caption-isolation.js',
+        source: readFileSync(new URL('./caption-isolation.js', import.meta.url)) });
     },
   }],
 });

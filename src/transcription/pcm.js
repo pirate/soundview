@@ -39,3 +39,28 @@ export function captionWords(words, start, end, windowTime) {
     end: windowTime + word.end_time,
   }));
 }
+
+// Backpressure belongs on the sender: a busy WASM worker cannot drain
+// already-posted messages to drop them.
+export function latestAudioQueue(send) {
+  let busy = false;
+  let waiting;
+  function push(audio) {
+    if (busy) {
+      waiting = audio;
+      return;
+    }
+    busy = true;
+    send(audio);
+  }
+  return {
+    push,
+    done() {
+      busy = false;
+      if (waiting === undefined) return;
+      const audio = waiting;
+      waiting = undefined;
+      push(audio);
+    },
+  };
+}

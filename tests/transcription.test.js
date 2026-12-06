@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import { SpectrogramTimeline, drawCaptionWords } from '../src/transcription/timeline.js';
-import { captionWords, Resampler, SAMPLE_RATE } from '../src/transcription/pcm.js';
+import { captionWords, latestAudioQueue, Resampler, SAMPLE_RATE } from '../src/transcription/pcm.js';
 
 for (const inputRate of [44100, 48000, 96000]) {
   test(`resamples ${inputRate} Hz across the worklet's 128-frame boundaries`, () => {
@@ -87,4 +87,20 @@ test('the canvas label and underline use the original word interval', () => {
   drawCaptionWords(ctx, [{ text: 'hello', start: 11, end: 12 }], t, 100, 1);
   assert.ok(calls.some(c => c.join() === 'fillRect,8,95,4,1'));
   assert.ok(calls.some(c => c.join() === 'fillText,hello,10,92'));
+});
+
+test('the sender keeps one in-flight window and replaces stale waiting audio', () => {
+  const sent = [];
+  const queue = latestAudioQueue(audio => sent.push(audio));
+  for (const audio of [0, 1, 2, 3]) queue.push(audio);
+  assert.deepEqual(sent, [0]);
+  queue.done();
+  assert.deepEqual(sent, [0, 3]);
+  queue.push(4);
+  assert.deepEqual(sent, [0, 3]);
+  queue.done();
+  queue.done();
+  assert.deepEqual(sent, [0, 3, 4]);
+  queue.push(5);
+  assert.deepEqual(sent, [0, 3, 4, 5]);
 });
