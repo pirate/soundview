@@ -18,7 +18,7 @@ async function decode() {
       const audio = new Float32Array(Math.floor(pcm.length * SAMPLE_RATE / rate));
       let index = 0;
       new Resampler(rate).push(pcm, sample => { audio[index++] = sample; });
-      const result = await model.transcribe(audio, SAMPLE_RATE, { returnTimestamps: true });
+      const result = await model.transcribe(audio, SAMPLE_RATE, { returnTimestamps: true, enableProfiling: false });
       const words = captionWords(result.words, start, end, windowTime);
       if (words.length) self.postMessage({ type: 'caption', words });
     }
@@ -32,7 +32,11 @@ async function decode() {
 self.onmessage = async ({ data }) => {
   if (data.type === 'load') {
     try {
-      model = await loadModel();
+      let downloading = false;
+      model = await loadModel(() => {
+        if (!downloading) self.postMessage({ type: 'download' });
+        downloading = true;
+      });
       self.postMessage({ type: 'ready' });
     } catch (error) {
       self.postMessage({ type: 'error', message: error.message });

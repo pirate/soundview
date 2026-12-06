@@ -2,7 +2,7 @@
 // MFCC strip + overlays (Circle of Fifths, timbre space, voice arrows).
 // Pure 2D canvas rendering — no WebGL/Three.js.
 
-import { SpectrogramTimeline, captionHistorySeconds, drawCaptionWords } from '../../transcription/timeline.js';
+import { CaptionHistory, SpectrogramTimeline, drawCaptionWords } from '../../transcription/timeline.js';
 import { SPECTRUM_BINS, NUM_BANDS, store as featureStore } from '../../store/feature-store.js';
 
 // ── Multi-voice pitch detection (subharmonic summation) ──
@@ -514,7 +514,7 @@ export function createSpectrumWall(sampleRate = SAMPLE_RATE, fftSize = FFT_SIZE,
   const chordNotes = new Uint8Array(12);
   let captionTimeline;
   let captionWords = [];
-  let scrollRemainder = 0;
+  let captionHistory;
 
   return {
     mesh: null,
@@ -522,7 +522,7 @@ export function createSpectrumWall(sampleRate = SAMPLE_RATE, fftSize = FFT_SIZE,
     setCaptions(active) {
       captionTimeline = active ? new SpectrogramTimeline(SCROLL_W) : undefined;
       captionWords = [];
-      scrollRemainder = 0;
+      captionHistory = active ? new CaptionHistory(SCROLL_W, Math.round(82 * DPR)) : undefined;
     },
 
     addCaptionWords(words) {
@@ -530,16 +530,12 @@ export function createSpectrumWall(sampleRate = SAMPLE_RATE, fftSize = FFT_SIZE,
     },
 
     update(storeRef, dt, time) {
-      let scrollSpeed = scrollSetting;
+      const scrollSpeed = scrollSetting;
+      ctx.drawImage(canvas, -scrollSpeed, 0);
+      ctx.clearRect(SCROLL_W - scrollSpeed, 0, scrollSpeed, CANVAS_H);
       if (captionTimeline) {
-        scrollRemainder += Math.min(dt, .1) * SCROLL_W / captionHistorySeconds(scrollSetting);
-        scrollSpeed = Math.floor(scrollRemainder);
-        scrollRemainder -= scrollSpeed;
-        if (scrollSpeed) captionTimeline.advance(audioClock() - fftSize / (2 * sampleRate), scrollSpeed);
-      }
-      if (scrollSpeed) {
-        ctx.drawImage(canvas, -scrollSpeed, 0);
-        ctx.clearRect(SCROLL_W - scrollSpeed, 0, scrollSpeed, CANVAS_H);
+        const audioTime = audioClock() - fftSize / (2 * sampleRate);
+        captionTimeline.advance(audioTime, scrollSpeed);
       }
 
       const source = storeRef.spectrumDb;
@@ -1324,7 +1320,7 @@ export function createSpectrumWall(sampleRate = SAMPLE_RATE, fftSize = FFT_SIZE,
       }
       brightBinAvg = brightBinAvg * 0.95 + brightBins * 0.05;
       if (transientCooldown > 0) transientCooldown--;
-      if (scrollSpeed && brightBins > brightBinAvg * 3 && brightBins > NUM_FREQ_ROWS * 0.3 && transientCooldown === 0) {
+      if (brightBins > brightBinAvg * 3 && brightBins > NUM_FREQ_ROWS * 0.3 && transientCooldown === 0) {
         transientCooldown = 15; // ~250ms cooldown at 60fps
         const dashLen = Math.round(CANVAS_H * 0.008);
         const gapLen = Math.round(CANVAS_H * 0.006);
@@ -1644,9 +1640,18 @@ export function createSpectrumWall(sampleRate = SAMPLE_RATE, fftSize = FFT_SIZE,
           oCtx.fillRect(boxX, boxY + boxH - 3, barW, 3);
         }
       }
-      if (captionTimeline && captionWords.length) {
-        while (captionWords.length && captionWords[0].end < captionTimeline.oldest) captionWords.shift();
-        drawCaptionWords(oCtx, captionWords, captionTimeline, COCHLEA_H, DPR);
+      if (captionTimeline) {
+        captionHistory.sample(canvas, COCHLEA_H, captionTimeline.newest);
+        const oldest = captionHistory.timeline.oldest;
+        while (captionWords.length && captionWords[0].end < oldest) captionWords.shift();
+        if (captionWords.length) {
+          const first = captionWords[0];
+          if ((first.start + first.end) / 2 < captionTimeline.oldest) {
+            captionHistory.draw(oCtx, captionWords, COCHLEA_H, DPR);
+          } else {
+            drawCaptionWords(oCtx, captionWords, captionTimeline, COCHLEA_H, DPR);
+          }
+        }
       }
     },
   };

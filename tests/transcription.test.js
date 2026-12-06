@@ -33,7 +33,7 @@ test('adjacent windows take a boundary word only once without collapsing repeats
   ]);
 });
 
-test('capture emits continuous three-second windows with half a second of context', async () => {
+test('capture emits continuous 750 ms windows with 250 ms of context', async () => {
   let capture;
   const windows = [];
   const globals = {
@@ -44,15 +44,15 @@ test('capture emits continuous three-second windows with half a second of contex
   };
   runInNewContext(await readFile(new URL('../src/transcription/capture.js', import.meta.url), 'utf8'), globals);
 
-  for (let start = 0; start < 16000 * 10; start += 128) {
+  for (let start = 0; start < 16000 * 2.5; start += 128) {
     globals.currentFrame = 160000 + start;
     capture.process([[Float32Array.from({ length: 128 }, (_, i) => start + i)]]);
   }
 
   assert.deepEqual(windows.map(({ pcm, start, end, windowTime }) => [pcm[0], pcm.at(-1), start, end, windowTime]), [
-    [0, 55999, 0, 3, 10],
-    [40000, 103999, .5, 3.5, 12.5],
-    [88000, 151999, .5, 3.5, 15.5],
+    [0, 15999, 0, .75, 10],
+    [8000, 27999, .25, 1, 10.5],
+    [20000, 39999, .25, 1, 11.25],
   ]);
 });
 

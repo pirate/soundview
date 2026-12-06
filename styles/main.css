@@ -157,7 +157,6 @@ a.project-source:hover, a.project-source:focus-visible { text-decoration: underl
 }
 #captions-toggle:disabled { display: none; }
 #captions-toggle[aria-pressed="true"] { background: #415264; border-color: #9fbada; }
-#gain-controls #scroll-speed-unit { width: auto; }
 #gain-controls #captions-status {
   width: auto;
   max-width: min(17rem, calc(100vw - 24px));

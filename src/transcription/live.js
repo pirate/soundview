@@ -1,6 +1,15 @@
 const button = document.getElementById('captions-toggle');
 const status = document.getElementById('captions-status');
 const transcript = document.getElementById('captions-text');
+const preferenceKey = 'soundview.captions';
+
+function savePreference(enabled) {
+  try { localStorage.setItem(preferenceKey, enabled ? 'on' : 'off'); } catch {}
+}
+
+function captionsPreferred() {
+  try { return localStorage.getItem(preferenceKey) === 'on'; } catch { return false; }
+}
 
 export function initCaptions(context, input, { onActive, onWords }) {
   let session;
@@ -27,16 +36,11 @@ export function initCaptions(context, input, { onActive, onWords }) {
     showStatus();
   }
 
-  button.addEventListener('click', () => {
-    if (session) {
-      stop(session);
-      return;
-    }
-
+  function start() {
     const current = {};
     session = current;
     button.setAttribute('aria-pressed', 'true');
-    showStatus('Downloading speech model (~800 MB)…');
+    showStatus('Loading speech model…');
 
     function fail(error) {
       if (session !== current) return;
@@ -52,6 +56,8 @@ export function initCaptions(context, input, { onActive, onWords }) {
         if (session !== current) return;
         if (data.type === 'error') {
           fail(new Error(data.message));
+        } else if (data.type === 'download') {
+          showStatus('Downloading speech model (~800 MB)…');
         } else if (data.type === 'ready') {
           showStatus();
           try {
@@ -86,5 +92,12 @@ export function initCaptions(context, input, { onActive, onWords }) {
     } catch (error) {
       fail(error);
     }
+  }
+
+  button.addEventListener('click', () => {
+    savePreference(!session);
+    if (session) stop(session);
+    else start();
   });
+  if (captionsPreferred()) start();
 }

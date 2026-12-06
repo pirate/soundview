@@ -1,6 +1,5 @@
 // Boot sequence: audio engine -> feature store -> scene engine -> visual layers
 
-import { captionHistorySeconds } from './transcription/timeline.js';
 import { initCaptions } from './transcription/live.js';
 import { initAudio } from './audio/engine.js';
 import { createFilterbank } from './audio/filterbank.js';
@@ -48,21 +47,13 @@ startBtn.addEventListener('click', async () => {
 
     const speedSlider = document.getElementById('scroll-speed');
     const speedVal = document.getElementById('scroll-speed-val');
-    const speedUnit = document.getElementById('scroll-speed-unit');
-    let captionsActive = false;
-    function updateSpeed() {
+    speedSlider.addEventListener('input', () => {
       const v = Number(speedSlider.value);
       setScrollSpeed(v);
-      speedVal.textContent = captionsActive ? Math.round(captionHistorySeconds(v)) : v;
-      speedUnit.textContent = captionsActive ? 's' : 'px';
-    }
-    speedSlider.addEventListener('input', updateSpeed);
+      speedVal.textContent = v;
+    });
     initCaptions(audioContext, inputGain, {
-      onActive(active) {
-        captionsActive = active;
-        spectrumWall.setCaptions(active);
-        updateSpeed();
-      },
+      onActive: active => spectrumWall.setCaptions(active),
       onWords: words => spectrumWall.addCaptionWords(words),
     });
 
