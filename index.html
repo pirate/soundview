@@ -36,15 +36,12 @@
       <button id="start-btn">click to start</button>
     </div>
   </div>
-  <section id="captions" aria-label="Live transcript" hidden>
-    <div id="captions-status" role="status"></div>
-    <div id="captions-text" role="log"></div>
-    <a href="https://huggingface.co/FluidVoice-Labs/fluid-speech-pro-onnx" target="_blank" rel="noopener">Fluid Speech Pro · CC BY 4.0</a>
-  </section>
+  <div id="captions-text" class="visually-hidden" role="log" aria-label="Live transcript"></div>
   <div id="gain-controls">
-    <button id="captions-toggle" type="button" aria-pressed="false" aria-controls="captions" disabled>Captions</button>
+    <span id="captions-status" role="status" hidden></span>
+    <button id="captions-toggle" type="button" aria-pressed="false" disabled>Captions</button>
     <label>sens <input type="range" id="sensitivity" min="-30" max="30" value="-12" step="1"><span id="sensitivity-val">-12</span>dB</label>
-    <label>speed <input type="range" id="scroll-speed" min="1" max="20" value="8" step="1"><span id="scroll-speed-val">8</span>px</label>
+    <label>speed <input type="range" id="scroll-speed" min="1" max="20" value="8" step="1"><span id="scroll-speed-val">8</span><span id="scroll-speed-unit">px</span></label>
   </div>
   </main>
   <script type="module" src="./src/main.js"></script>

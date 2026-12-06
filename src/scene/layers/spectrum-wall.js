@@ -2,6 +2,7 @@
 // MFCC strip + overlays (Circle of Fifths, timbre space, voice arrows).
 // Pure 2D canvas rendering — no WebGL/Three.js.
 
+import { SpectrogramTimeline, captionHistorySeconds, drawCaptionWords } from '../../transcription/timeline.js';
 import { SPECTRUM_BINS, NUM_BANDS, store as featureStore } from '../../store/feature-store.js';
 
 // ── Multi-voice pitch detection (subharmonic summation) ──
@@ -148,7 +149,7 @@ const DB_FLOOR = -100;  // absolute bottom of dB range
 const DB_RANGE = 100;   // total range (maps -100..0 to 0..1)
 const GAMMA = 0.35;     // strong compression — expands quiet, compresses loud
 
-let scrollSpeed = 8;
+let scrollSetting = 8;
 let featGain = 25;
 
 export function setSensitivity(db) {
@@ -157,7 +158,7 @@ export function setSensitivity(db) {
 }
 
 export function setScrollSpeed(px) {
-  scrollSpeed = Math.max(1, Math.min(20, px));
+  scrollSetting = Math.max(1, Math.min(20, px));
 }
 
 export function setFeatGain(g) {
@@ -373,7 +374,7 @@ function buildLabels() {
   container.appendChild(mfccLabel);
 }
 
-export function createSpectrumWall(sampleRate = SAMPLE_RATE, fftSize = FFT_SIZE, noteSpectrum) {
+export function createSpectrumWall(sampleRate = SAMPLE_RATE, fftSize = FFT_SIZE, noteSpectrum, audioClock) {
   // Frequency labels stay in Hz at every capture rate. Resolve the short
   // spectrum at each row and keep the narrower bins for note overlays.
   const binCount = fftSize / 2;
@@ -511,13 +512,35 @@ export function createSpectrumWall(sampleRate = SAMPLE_RATE, fftSize = FFT_SIZE,
   const prevGamma = new Float32Array(NUM_FREQ_ROWS);
   const curGamma = new Float32Array(NUM_FREQ_ROWS);
   const chordNotes = new Uint8Array(12);
+  let captionTimeline;
+  let captionWords = [];
+  let scrollRemainder = 0;
 
   return {
     mesh: null,
 
+    setCaptions(active) {
+      captionTimeline = active ? new SpectrogramTimeline(SCROLL_W) : undefined;
+      captionWords = [];
+      scrollRemainder = 0;
+    },
+
+    addCaptionWords(words) {
+      if (captionTimeline) captionWords.push(...words);
+    },
+
     update(storeRef, dt, time) {
-      ctx.drawImage(canvas, -scrollSpeed, 0);
-      ctx.clearRect(SCROLL_W - scrollSpeed, 0, scrollSpeed, CANVAS_H);
+      let scrollSpeed = scrollSetting;
+      if (captionTimeline) {
+        scrollRemainder += Math.min(dt, .1) * SCROLL_W / captionHistorySeconds(scrollSetting);
+        scrollSpeed = Math.floor(scrollRemainder);
+        scrollRemainder -= scrollSpeed;
+        if (scrollSpeed) captionTimeline.advance(audioClock() - fftSize / (2 * sampleRate), scrollSpeed);
+      }
+      if (scrollSpeed) {
+        ctx.drawImage(canvas, -scrollSpeed, 0);
+        ctx.clearRect(SCROLL_W - scrollSpeed, 0, scrollSpeed, CANVAS_H);
+      }
 
       const source = storeRef.spectrumDb;
       const spectrum = noteSpectrum ?? source;
@@ -1301,7 +1324,7 @@ export function createSpectrumWall(sampleRate = SAMPLE_RATE, fftSize = FFT_SIZE,
       }
       brightBinAvg = brightBinAvg * 0.95 + brightBins * 0.05;
       if (transientCooldown > 0) transientCooldown--;
-      if (brightBins > brightBinAvg * 3 && brightBins > NUM_FREQ_ROWS * 0.3 && transientCooldown === 0) {
+      if (scrollSpeed && brightBins > brightBinAvg * 3 && brightBins > NUM_FREQ_ROWS * 0.3 && transientCooldown === 0) {
         transientCooldown = 15; // ~250ms cooldown at 60fps
         const dashLen = Math.round(CANVAS_H * 0.008);
         const gapLen = Math.round(CANVAS_H * 0.006);
@@ -1620,6 +1643,10 @@ export function createSpectrumWall(sampleRate = SAMPLE_RATE, fftSize = FFT_SIZE,
           oCtx.fillStyle = `rgba(255,160,40,${Math.min(0.8, s.inharmonicity * 5)})`;
           oCtx.fillRect(boxX, boxY + boxH - 3, barW, 3);
         }
+      }
+      if (captionTimeline && captionWords.length) {
+        while (captionWords.length && captionWords[0].end < captionTimeline.oldest) captionWords.shift();
+        drawCaptionWords(oCtx, captionWords, captionTimeline, COCHLEA_H, DPR);
       }
     },
   };

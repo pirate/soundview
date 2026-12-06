@@ -157,29 +157,21 @@ a.project-source:hover, a.project-source:focus-visible { text-decoration: underl
 }
 #captions-toggle:disabled { display: none; }
 #captions-toggle[aria-pressed="true"] { background: #415264; border-color: #9fbada; }
-#captions {
-  position: fixed;
-  z-index: 6;
-  inset-inline: 12px;
-  bottom: 85px;
-  box-sizing: border-box;
-  width: min(calc(100% - 24px), 42rem);
-  margin-inline: auto;
-  padding: .65rem .9rem;
-  border: 1px solid #60606b;
-  border-radius: .5rem;
-  background: #15151bec;
+#gain-controls #scroll-speed-unit { width: auto; }
+#gain-controls #captions-status {
+  width: auto;
+  max-width: min(17rem, calc(100vw - 24px));
+  align-self: end;
+  background: #101219;
+  border-radius: .25rem;
+  padding: .25rem .4rem;
   color: #fff;
-  font: 1rem/1.4 system-ui, sans-serif;
 }
-#captions-text {
-  max-height: min(26vh, 8.5rem);
-  overflow-y: auto;
-  overflow-wrap: anywhere;
-}
-#captions-text > :not(:last-child) { color: #bdbdc8; }
-#captions a {
-  color: #bdbdc8;
-  font-size: .7rem;
-  text-underline-offset: .13em;
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

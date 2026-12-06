@@ -27,11 +27,15 @@ export class Resampler {
   }
 }
 
-export function captionText(words, start, end) {
-  // The encoder sees context on both sides of each window. Assign each
-  // recognized word to one window by its audio position, not its spelling.
+export function captionWords(words, start, end, windowTime) {
+  // Assign overlapping words to one window by midpoint, then move their
+  // timestamps from model input time to the shared AudioContext clock.
   return words.filter(word => {
     const midpoint = (word.start_time + word.end_time) / 2;
     return midpoint >= start && midpoint < end;
-  }).map(word => word.text).join(' ');
+  }).map(word => ({
+    text: word.text,
+    start: windowTime + word.start_time,
+    end: windowTime + word.end_time,
+  }));
 }

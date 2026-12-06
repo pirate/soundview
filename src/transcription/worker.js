@@ -1,5 +1,5 @@
 import { loadModel } from './model.js';
-import { captionText, Resampler, SAMPLE_RATE } from './pcm.js';
+import { captionWords, Resampler, SAMPLE_RATE } from './pcm.js';
 
 let model;
 let pending;
@@ -10,7 +10,7 @@ async function decode() {
   running = true;
   try {
     while (pending) {
-      const { pcm, rate, start, end } = pending;
+      const { pcm, rate, start, end, windowTime } = pending;
       pending = undefined;
       let sum = 0;
       for (const sample of pcm) sum += sample * sample;
@@ -19,8 +19,8 @@ async function decode() {
       let index = 0;
       new Resampler(rate).push(pcm, sample => { audio[index++] = sample; });
       const result = await model.transcribe(audio, SAMPLE_RATE, { returnTimestamps: true });
-      const text = captionText(result.words, start, end);
-      if (text) self.postMessage({ type: 'caption', text });
+      const words = captionWords(result.words, start, end, windowTime);
+      if (words.length) self.postMessage({ type: 'caption', words });
     }
   } catch (error) {
     self.postMessage({ type: 'error', message: error.message });

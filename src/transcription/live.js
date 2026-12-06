@@ -1,12 +1,16 @@
 const button = document.getElementById('captions-toggle');
-const panel = document.getElementById('captions');
 const status = document.getElementById('captions-status');
 const transcript = document.getElementById('captions-text');
 
-export function initCaptions(context, input) {
+export function initCaptions(context, input, { onActive, onWords }) {
   let session;
   let captureModule;
   button.disabled = false;
+
+  function showStatus(text = '') {
+    status.textContent = text;
+    status.hidden = !text;
+  }
 
   function stop(sessionToStop) {
     if (session !== sessionToStop) return;
@@ -18,27 +22,27 @@ export function initCaptions(context, input) {
     }
     sessionToStop.worker?.terminate();
     button.setAttribute('aria-pressed', 'false');
+    onActive(false);
+    transcript.replaceChildren();
+    showStatus();
   }
 
   button.addEventListener('click', () => {
     if (session) {
       stop(session);
-      panel.hidden = true;
       return;
     }
 
     const current = {};
     session = current;
-    panel.hidden = false;
     button.setAttribute('aria-pressed', 'true');
-    transcript.replaceChildren();
-    status.textContent = 'Loading Fluid Speech Pro (~800 MB download)…';
+    showStatus('Downloading speech model (~800 MB)…');
 
     function fail(error) {
       if (session !== current) return;
       console.error('Live captions:', error);
       stop(current);
-      status.textContent = 'Couldn’t start live captions. Press Captions to try again.';
+      showStatus('Couldn’t start captions. Tap Captions to retry.');
     }
 
     try {
@@ -49,6 +53,7 @@ export function initCaptions(context, input) {
         if (data.type === 'error') {
           fail(new Error(data.message));
         } else if (data.type === 'ready') {
+          showStatus();
           try {
             captureModule ??= context.audioWorklet.addModule(new URL('./capture.js', import.meta.url))
               .catch(error => { captureModule = undefined; throw error; });
@@ -59,22 +64,22 @@ export function initCaptions(context, input) {
             });
             current.node.onprocessorerror = fail;
             current.node.port.onmessage = ({ data: audio }) => {
+              if (session !== current) return;
               current.worker.postMessage({ type: 'audio', ...audio }, [audio.pcm.buffer]);
             };
             input.connect(current.node);
             // The worklet outputs silence; connecting keeps it scheduled without mic playback.
             current.node.connect(context.destination);
-            status.textContent = 'Listening…';
+            onActive(true);
           } catch (error) {
             fail(error);
           }
         } else if (data.type === 'caption') {
-          status.textContent = '';
+          onWords(data.words);
           const line = document.createElement('div');
-          line.textContent = data.text;
+          line.textContent = data.words.map(word => word.text).join(' ');
           transcript.append(line);
           while (transcript.childElementCount > 6) transcript.firstElementChild.remove();
-          transcript.scrollTop = transcript.scrollHeight;
         }
       };
       current.worker.postMessage({ type: 'load' });

@@ -11,16 +11,20 @@ class CaptionCapture extends AudioWorkletProcessor {
   process(inputs) {
     const mono = inputs[0][0];
     if (!mono) return true;
-    for (const sample of mono) {
-      this.window[this.used++] = sample;
+    for (let index = 0; index < mono.length; index++) {
+      if (!this.used) this.windowFrame = currentFrame + index;
+      this.window[this.used++] = mono[index];
       if (this.used !== this.left + this.core + this.overlap) continue;
       const pcm = this.window.slice(0, this.used);
       const start = this.left / sampleRate;
       const end = start + this.core / sampleRate;
-      this.window.copyWithin(0, this.used - 2 * this.overlap, this.used);
+      const windowTime = this.windowFrame / sampleRate;
+      const advance = this.used - 2 * this.overlap;
+      this.window.copyWithin(0, advance, this.used);
+      this.windowFrame += advance;
       this.left = this.overlap;
       this.used = 2 * this.overlap;
-      this.port.postMessage({ pcm, rate: sampleRate, start, end }, [pcm.buffer]);
+      this.port.postMessage({ pcm, rate: sampleRate, start, end, windowTime }, [pcm.buffer]);
     }
     return true;
   }
