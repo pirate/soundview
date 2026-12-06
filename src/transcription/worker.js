@@ -1,0 +1,45 @@
+import { loadModel } from './model.js';
+import { captionText, Resampler, SAMPLE_RATE } from './pcm.js';
+
+let model;
+let pending;
+let running = false;
+
+async function decode() {
+  if (running || !model) return;
+  running = true;
+  try {
+    while (pending) {
+      const { pcm, rate, start, end } = pending;
+      pending = undefined;
+      let sum = 0;
+      for (const sample of pcm) sum += sample * sample;
+      if (sum / pcm.length < 1e-7) continue;
+      const audio = new Float32Array(Math.floor(pcm.length * SAMPLE_RATE / rate));
+      let index = 0;
+      new Resampler(rate).push(pcm, sample => { audio[index++] = sample; });
+      const result = await model.transcribe(audio, SAMPLE_RATE, { returnTimestamps: true });
+      const text = captionText(result.words, start, end);
+      if (text) self.postMessage({ type: 'caption', text });
+    }
+  } catch (error) {
+    self.postMessage({ type: 'error', message: error.message });
+  } finally {
+    running = false;
+  }
+}
+
+self.onmessage = async ({ data }) => {
+  if (data.type === 'load') {
+    try {
+      model = await loadModel();
+      self.postMessage({ type: 'ready' });
+    } catch (error) {
+      self.postMessage({ type: 'error', message: error.message });
+    }
+  } else if (data.type === 'audio') {
+    // Prefer current speech to an ever-growing backlog on slower devices.
+    pending = data;
+    void decode();
+  }
+};

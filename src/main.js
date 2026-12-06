@@ -1,5 +1,6 @@
 // Boot sequence: audio engine -> feature store -> scene engine -> visual layers
 
+import { initCaptions } from './transcription/live.js';
 import { initAudio } from './audio/engine.js';
 import { createFilterbank } from './audio/filterbank.js';
 import { initPitch } from './audio/pitch.js';
@@ -48,6 +49,8 @@ startBtn.addEventListener('click', async () => {
       setScrollSpeed(v);
       speedVal.textContent = v;
     });
+
+    initCaptions(audioContext, inputGain);
 
     // 6. Go
     renderLoop();
