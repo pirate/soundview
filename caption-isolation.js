@@ -8,8 +8,10 @@ self.addEventListener('fetch', event => {
   if (url.origin !== app.origin || !url.pathname.startsWith(app.pathname)) return;
   const path = url.pathname.slice(app.pathname.length);
   const page = request.mode === 'navigate' && (path === '' || path === 'index.html');
+  // Both transcription engines start their own workers. Each worker
+  // entry, including the nested WASM workers, needs the page's embedder policy.
   const worker = request.destination === 'worker'
-    && (path === 'src/transcription/worker.js' || /^assets\/worker-[\w-]+\.js$/.test(path));
+    && /^(src\/transcription\/|assets\/).+\.js$/.test(path);
   if (!page && !worker) return;
 
   event.respondWith(fetch(request).then(response => {
