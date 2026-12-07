@@ -73,3 +73,32 @@ export function drawCaptionWords(ctx, words, timeline, bottom, dpr) {
   }
   ctx.restore();
 }
+
+
+// A late Fluid Speech Pro result replaces the provisional words over that
+// sound; a newer streaming guess must never replace an accepted correction.
+export function mergeCaptionWords(previous, words, replaceFrom, confirmed) {
+  const middle = word => (word.start + word.end) / 2;
+  let current = previous.slice();
+  if (confirmed) {
+    const overlaps = (a, b) =>
+      Math.abs(middle(a) - middle(b)) < .12 ||
+      (a.start < middle(b) && a.end > middle(b)) ||
+      (b.start < middle(a) && b.end > middle(a));
+    for (const word of words) {
+      current = current.filter(existing => !overlaps(existing, word));
+      current.push({ ...word, confirmed: true });
+    }
+  } else {
+    if (replaceFrom !== undefined) {
+      current = current.filter(word => word.confirmed || middle(word) < replaceFrom);
+    }
+    for (const word of words) {
+      if (!current.some(existing => existing.confirmed &&
+          middle(word) >= existing.start - .08 && middle(word) <= existing.end + .08)) {
+        current.push(word);
+      }
+    }
+  }
+  return current.sort((a, b) => a.start - b.start);
+}

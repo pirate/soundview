@@ -54,7 +54,7 @@ startBtn.addEventListener('click', async () => {
     });
     initCaptions(audioContext, inputGain, {
       onActive: active => spectrumWall.setCaptions(active),
-      onWords: words => spectrumWall.addCaptionWords(words),
+      onWords: (...args) => spectrumWall.addCaptionWords(...args),
     });
 
     // 6. Go

@@ -2,3 +2,12 @@ Optional live transcription uses Fluid Speech Pro by FluidVoice Labs.
 Model: https://huggingface.co/FluidVoice-Labs/fluid-speech-pro-onnx
 License: Creative Commons Attribution 4.0 International
 https://creativecommons.org/licenses/by/4.0/
+
+Fast English previews combine X-ASR (Gilgamesh-J, Apache-2.0) and the
+sherpa-onnx browser runtime (Xiaomi and contributors, Apache-2.0).
+Acoustic word alignment uses the Montreal Forced Aligner English MFA
+v3.1.0 model (Montreal Corpus Tools, CC BY 4.0), packaged by sherpa-onnx.
+Sources:
+https://github.com/Gilgamesh-J/X-ASR
+https://github.com/k2-fsa/sherpa-onnx
+https://mfa-models.readthedocs.io/en/latest/acoustic/English/English%20MFA%20acoustic%20model%20v3_1_0.html

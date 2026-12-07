@@ -1,0 +1,46 @@
+name: Deploy SoundView to Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      actions_pages: ${{ steps.mode.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          rsync -a --exclude .git --exclude .github ./ "$RUNNER_TEMP/site/"
+          python3 scripts/caption-assets.py "$RUNNER_TEMP/site/assets/captions"
+      - id: mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "enabled=$(gh api repos/${GITHUB_REPOSITORY}/pages --jq '.build_type == "workflow"')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+  deploy:
+    needs: build
+    if: needs.build.outputs.actions_pages == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v4

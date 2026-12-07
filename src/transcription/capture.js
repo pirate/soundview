@@ -1,8 +1,8 @@
 class CaptionCapture extends AudioWorkletProcessor {
-  constructor() {
+  constructor({ processorOptions } = {}) {
     super();
-    this.core = Math.round(.75 * sampleRate);
-    this.overlap = Math.round(.25 * sampleRate);
+    this.core = Math.round((processorOptions?.streaming ? .08 : .75) * sampleRate);
+    this.overlap = processorOptions?.streaming ? 0 : Math.round(.25 * sampleRate);
     this.window = new Float32Array(this.core + 2 * this.overlap);
     this.left = 0;
     this.used = 0;

@@ -104,3 +104,17 @@ test('the sender keeps one in-flight window and replaces stale waiting audio', (
   queue.push(5);
   assert.deepEqual(sent, [0, 3, 4, 5]);
 });
+
+test('a corrected word survives later provisional updates without duplication', async () => {
+  const { mergeCaptionWords } = await import('../src/transcription/timeline.js');
+  const before = { text: 'before', start: 8, end: 8.3 };
+  const rough = { text: 'mill', start: 8.95, end: 9.2 };
+  const refined = { text: 'meals', start: 9.0, end: 9.22 };
+  const next = { text: 'are', start: 9.35, end: 9.52 };
+  const provisional = mergeCaptionWords([before], [rough], 8.9, false);
+  const confirmed = mergeCaptionWords(provisional, [refined], undefined, true);
+  assert.deepEqual(
+    mergeCaptionWords(confirmed, [rough, next], 8.9, false),
+    [before, { ...refined, confirmed: true }, next],
+  );
+});

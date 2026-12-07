@@ -2,7 +2,7 @@
 // MFCC strip + overlays (Circle of Fifths, timbre space, voice arrows).
 // Pure 2D canvas rendering — no WebGL/Three.js.
 
-import { SpectrogramTimeline, drawCaptionWords } from '../../transcription/timeline.js';
+import { SpectrogramTimeline, drawCaptionWords, mergeCaptionWords } from '../../transcription/timeline.js';
 import { SPECTRUM_BINS, NUM_BANDS, store as featureStore } from '../../store/feature-store.js';
 
 // ── Multi-voice pitch detection (subharmonic summation) ──
@@ -523,8 +523,8 @@ export function createSpectrumWall(sampleRate = SAMPLE_RATE, fftSize = FFT_SIZE,
       captionWords = [];
     },
 
-    addCaptionWords(words) {
-      if (captionTimeline) captionWords.push(...words);
+    addCaptionWords(words, replaceFrom, confirmed = false) {
+      if (captionTimeline) captionWords = mergeCaptionWords(captionWords, words, replaceFrom, confirmed);
     },
 
     update(storeRef, dt, time) {
