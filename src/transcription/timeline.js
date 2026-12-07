@@ -41,47 +41,11 @@ export class SpectrogramTimeline {
   }
 }
 
-// Keep real spectral columns for words that finish decoding after the
-// live chart has moved on. This strip never controls the live scroll speed.
-export class CaptionHistory {
-  constructor(width, height, seconds = 10) {
-    this.canvas = document.createElement('canvas');
-    this.canvas.width = width;
-    this.canvas.height = height;
-    this.ctx = this.canvas.getContext('2d');
-    this.timeline = new SpectrogramTimeline(width);
-    this.secondsPerColumn = seconds / width;
-    this.time = null;
-  }
-
-  sample(source, sourceHeight, time) {
-    this.time ??= time - this.secondsPerColumn;
-    const width = this.canvas.width;
-    const height = this.canvas.height;
-    const elapsedColumns = Math.floor((time - this.time) / this.secondsPerColumn);
-    if (elapsedColumns <= 0) return;
-    const columns = Math.min(width, elapsedColumns);
-    this.ctx.drawImage(this.canvas, -columns, 0);
-    this.ctx.clearRect(width - columns, 0, columns, height);
-    this.ctx.drawImage(source, width - 1, 0, 1, sourceHeight, width - columns, 0, columns, height);
-    this.time += elapsedColumns * this.secondsPerColumn;
-    this.timeline.advance(this.time, columns);
-  }
-
-  draw(ctx, words, bottom, dpr) {
-    const top = bottom - this.canvas.height;
-    ctx.fillStyle = '#080a0c';
-    ctx.fillRect(0, top, this.canvas.width, this.canvas.height);
-    ctx.drawImage(this.canvas, 0, top);
-    drawCaptionWords(ctx, words, this.timeline, bottom, dpr, top);
-  }
-}
-
-export function drawCaptionWords(ctx, words, timeline, bottom, dpr, top = 0) {
+export function drawCaptionWords(ctx, words, timeline, bottom, dpr) {
   const width = timeline.times.length;
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, top, width, bottom - top);
+  ctx.rect(0, 0, width, bottom);
   ctx.clip();
   ctx.font = `600 ${14 * dpr}px system-ui, sans-serif`;
   ctx.textAlign = 'center';

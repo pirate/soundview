@@ -2,7 +2,7 @@
 // MFCC strip + overlays (Circle of Fifths, timbre space, voice arrows).
 // Pure 2D canvas rendering — no WebGL/Three.js.
 
-import { CaptionHistory, SpectrogramTimeline, drawCaptionWords } from '../../transcription/timeline.js';
+import { SpectrogramTimeline, drawCaptionWords } from '../../transcription/timeline.js';
 import { SPECTRUM_BINS, NUM_BANDS, store as featureStore } from '../../store/feature-store.js';
 
 // ── Multi-voice pitch detection (subharmonic summation) ──
@@ -514,7 +514,6 @@ export function createSpectrumWall(sampleRate = SAMPLE_RATE, fftSize = FFT_SIZE,
   const chordNotes = new Uint8Array(12);
   let captionTimeline;
   let captionWords = [];
-  let captionHistory;
 
   return {
     mesh: null,
@@ -522,7 +521,6 @@ export function createSpectrumWall(sampleRate = SAMPLE_RATE, fftSize = FFT_SIZE,
     setCaptions(active) {
       captionTimeline = active ? new SpectrogramTimeline(SCROLL_W) : undefined;
       captionWords = [];
-      captionHistory = active ? new CaptionHistory(SCROLL_W, Math.round(82 * DPR)) : undefined;
     },
 
     addCaptionWords(words) {
@@ -1641,17 +1639,9 @@ export function createSpectrumWall(sampleRate = SAMPLE_RATE, fftSize = FFT_SIZE,
         }
       }
       if (captionTimeline) {
-        captionHistory.sample(canvas, COCHLEA_H, captionTimeline.newest);
-        const oldest = captionHistory.timeline.oldest;
+        const oldest = captionTimeline.oldest;
         while (captionWords.length && captionWords[0].end < oldest) captionWords.shift();
-        if (captionWords.length) {
-          const first = captionWords[0];
-          if ((first.start + first.end) / 2 < captionTimeline.oldest) {
-            captionHistory.draw(oCtx, captionWords, COCHLEA_H, DPR);
-          } else {
-            drawCaptionWords(oCtx, captionWords, captionTimeline, COCHLEA_H, DPR);
-          }
-        }
+        if (captionWords.length) drawCaptionWords(oCtx, captionWords, captionTimeline, COCHLEA_H, DPR);
       }
     },
   };
