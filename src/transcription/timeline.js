@@ -79,26 +79,21 @@ export function drawCaptionWords(ctx, words, timeline, bottom, dpr) {
 // sound; a newer streaming guess must never replace an accepted correction.
 export function mergeCaptionWords(previous, words, replaceFrom, confirmed) {
   const middle = word => (word.start + word.end) / 2;
-  let current = previous.slice();
+  const overlaps = (a, b) =>
+    (a.start < middle(b) && middle(b) < a.end) ||
+    (b.start < middle(a) && middle(a) < b.end);
+  let current;
   if (confirmed) {
-    const overlaps = (a, b) =>
-      Math.abs(middle(a) - middle(b)) < .12 ||
-      (a.start < middle(b) && a.end > middle(b)) ||
-      (b.start < middle(a) && b.end > middle(a));
-    for (const word of words) {
-      current = current.filter(existing => !overlaps(existing, word));
-      current.push({ ...word, confirmed: true });
-    }
+    // The correction worker already assigns each word to one audio window.
+    // Only replace guesses, not neighboring words accepted from another window.
+    current = previous.filter(existing => existing.confirmed ||
+      !words.some(word => overlaps(existing, word)));
+    current.push(...words.map(word => ({ ...word, confirmed: true })));
   } else {
-    if (replaceFrom !== undefined) {
-      current = current.filter(word => word.confirmed || middle(word) < replaceFrom);
-    }
-    for (const word of words) {
-      if (!current.some(existing => existing.confirmed &&
-          middle(word) >= existing.start - .08 && middle(word) <= existing.end + .08)) {
-        current.push(word);
-      }
-    }
+    current = previous.filter(word =>
+      word.confirmed || replaceFrom === undefined || middle(word) < replaceFrom);
+    const corrections = current.filter(word => word.confirmed);
+    current.push(...words.filter(word => !corrections.some(existing => overlaps(existing, word))));
   }
   return current.sort((a, b) => a.start - b.start);
 }

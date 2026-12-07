@@ -118,3 +118,17 @@ test('a corrected word survives later provisional updates without duplication', 
     [before, { ...refined, confirmed: true }, next],
   );
 });
+
+test('short adjacent corrections and subsequent words stay on the timeline', async () => {
+  const { mergeCaptionWords } = await import('../src/transcription/timeline.js');
+  const rough = { text: 'habit', start: 1.01, end: 1.18 };
+  const a = { text: 'a', start: 1.00, end: 1.08 };
+  const bit = { text: 'bit', start: 1.08, end: 1.19 };
+  const more = { text: 'more', start: 1.19, end: 1.30 };
+  const corrected = [{ ...a, confirmed: true }, { ...bit, confirmed: true }];
+  assert.deepEqual(mergeCaptionWords([rough], [a, bit], undefined, true), corrected);
+  assert.deepEqual(mergeCaptionWords([rough], [bit, a], undefined, true), corrected);
+  const acrossBoundary = mergeCaptionWords([rough], [a], undefined, true);
+  assert.deepEqual(mergeCaptionWords(acrossBoundary, [bit], undefined, true), corrected);
+  assert.deepEqual(mergeCaptionWords(corrected, [rough, more], .9, false), [...corrected, more]);
+});
