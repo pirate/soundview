@@ -47,10 +47,9 @@ export function drawCaptionWords(ctx, words, timeline, bottom, dpr) {
   ctx.beginPath();
   ctx.rect(0, 0, width, bottom);
   ctx.clip();
-  ctx.font = `600 ${16 * dpr}px system-ui, sans-serif`;
+  ctx.font = `600 ${22 * dpr}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'bottom';
-  ctx.lineJoin = 'round';
   const used = [-Infinity, -Infinity, -Infinity, -Infinity];
   const baseline = bottom - 5 * dpr;
   for (const { text, start, end } of words) {
@@ -60,16 +59,20 @@ export function drawCaptionWords(ctx, words, timeline, bottom, dpr) {
     const right = timeline.xAt(Math.min(end, timeline.newest)) ?? x;
     ctx.fillStyle = '#8be7ff';
     ctx.fillRect(left, baseline, Math.max(dpr, right - left), dpr);
-    const half = ctx.measureText(text).width / 2;
-    const lane = used.findIndex(edge => edge + 4 * dpr <= x - half);
+    const half = ctx.measureText(text).width / 2 + 6 * dpr;
+    const center = Math.max(half, Math.min(width - half, x));
+    const lane = used.findIndex(edge => edge + 3 * dpr <= center - half);
     if (lane < 0) continue;
-    used[lane] = x + half;
-    const y = baseline - (3 + lane * 20) * dpr;
-    ctx.strokeStyle = '#101219';
-    ctx.lineWidth = 4 * dpr;
-    ctx.strokeText(text, x, y);
+    used[lane] = center + half;
+    const y = baseline - (6 + lane * 31) * dpr;
+    // Only the word gets a backdrop; the spectrogram and its time marker
+    // stay visible, including when text is nudged at the canvas edges.
+    ctx.beginPath();
+    ctx.roundRect(center - half, y - 24 * dpr, 2 * half, 28 * dpr, 5 * dpr);
+    ctx.fillStyle = 'rgba(9, 13, 20, .88)';
+    ctx.fill();
     ctx.fillStyle = '#fff';
-    ctx.fillText(text, x, y);
+    ctx.fillText(text, center, y);
   }
   ctx.restore();
 }
