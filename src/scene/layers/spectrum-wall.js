@@ -1641,7 +1641,7 @@ export function createSpectrumWall(sampleRate = SAMPLE_RATE, fftSize = FFT_SIZE,
       if (captionTimeline) {
         const oldest = captionTimeline.oldest;
         while (captionWords.length && captionWords[0].end < oldest) captionWords.shift();
-        if (captionWords.length) drawCaptionWords(oCtx, captionWords, captionTimeline, COCHLEA_H, DPR);
+        if (captionWords.length) drawCaptionWords(oCtx, captionWords, captionTimeline, FEAT_Y, FEAT_ROW_PX * 3, DPR);
       }
     },
   };

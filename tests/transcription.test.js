@@ -84,10 +84,10 @@ test('the canvas label and underline use the original word interval', () => {
       return (...args) => calls.push([key, ...args]);
     },
   });
-  drawCaptionWords(ctx, [{ text: 'hello', start: 11, end: 12 }], t, 100, 1);
-  assert.ok(calls.some(c => c.join() === 'fillRect,8,95,4,1'));
-  assert.ok(calls.some(c => c.join() === 'fillText,hello,10,89'));
-  assert.ok(calls.some(c => c.join() === 'roundRect,2,65,16,28,5'));
+  drawCaptionWords(ctx, [{ text: 'hello', start: 11, end: 12 }], t, 100, 60, 1);
+  assert.ok(calls.some(c => c.join() === 'fillRect,8,149,4,1'));
+  assert.ok(calls.some(c => c.join() === 'fillText,hello,10,144'));
+  assert.ok(calls.some(c => c.join() === 'roundRect,0,102,20,46,6'));
 });
 
 test('the sender keeps one in-flight window and replaces stale waiting audio', () => {

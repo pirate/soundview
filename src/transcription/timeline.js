@@ -41,34 +41,35 @@ export class SpectrogramTimeline {
   }
 }
 
-export function drawCaptionWords(ctx, words, timeline, bottom, dpr) {
+export function drawCaptionWords(ctx, words, timeline, top, height, dpr) {
   const width = timeline.times.length;
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, 0, width, bottom);
+  ctx.rect(0, top, width, Math.max(height, 51 * dpr));
   ctx.clip();
-  ctx.font = `600 ${22 * dpr}px system-ui, sans-serif`;
+  ctx.font = `600 ${42 * dpr}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'bottom';
-  const used = [-Infinity, -Infinity, -Infinity, -Infinity];
-  const baseline = bottom - 5 * dpr;
+  const rowHeight = 51 * dpr;
+  const rowTop = top + Math.max(0, Math.round((height / 3 - rowHeight) / 2));
+  const used = Array(Math.max(1, Math.min(3, Math.floor((top + height - rowTop) / rowHeight)))).fill(-Infinity);
   for (const { text, start, end } of words) {
     const x = timeline.xAt((start + end) / 2);
     if (x === null) continue;
     const left = timeline.xAt(Math.max(start, timeline.oldest)) ?? x;
     const right = timeline.xAt(Math.min(end, timeline.newest)) ?? x;
-    ctx.fillStyle = '#8be7ff';
-    ctx.fillRect(left, baseline, Math.max(dpr, right - left), dpr);
-    const half = ctx.measureText(text).width / 2 + 6 * dpr;
+    const half = Math.min(width / 2, ctx.measureText(text).width / 2 + 8 * dpr);
     const center = Math.max(half, Math.min(width - half, x));
     const lane = used.findIndex(edge => edge + 3 * dpr <= center - half);
     if (lane < 0) continue;
     used[lane] = center + half;
-    const y = baseline - (6 + lane * 31) * dpr;
+    const y = rowTop + lane * rowHeight + 44 * dpr;
+    ctx.fillStyle = '#8be7ff';
+    ctx.fillRect(left, y + 5 * dpr, Math.max(dpr, right - left), dpr);
     // Only the word gets a backdrop; the spectrogram and its time marker
     // stay visible, including when text is nudged at the canvas edges.
     ctx.beginPath();
-    ctx.roundRect(center - half, y - 24 * dpr, 2 * half, 28 * dpr, 5 * dpr);
+    ctx.roundRect(center - half, y - 42 * dpr, 2 * half, 46 * dpr, 6 * dpr);
     ctx.fillStyle = 'rgba(9, 13, 20, .88)';
     ctx.fill();
     ctx.fillStyle = '#fff';
