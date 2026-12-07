@@ -2,6 +2,8 @@ let assets, files;
 let initialized;
 self.Module = {
   locateFile(name) {
+    if (name === 'sherpa-onnx-wasm-main-asr.wasm')
+      return files['sherpa-onnx-wasm-main-asr-v1.12.32.wasm'];
     return files[name] ?? new URL(name, assets).href;
   },
   onRuntimeInitialized() {
@@ -52,7 +54,7 @@ self.onmessage = async ({ data }) => {
     if (data.type === 'load') {
       ({ assets, files } = data);
       Module.mainScriptUrlOrBlob = new URL(
-        'sherpa-onnx-wasm-main-asr.js',
+        'sherpa-onnx-wasm-main-asr-v1.12.32.js',
         assets,
       ).href;
       forceAlign = new Worker(new URL('aligner-worker.js', self.location.href));
@@ -62,8 +64,8 @@ self.onmessage = async ({ data }) => {
         initialized = resolve;
       });
       importScripts(
-        assets + 'sherpa-onnx-asr.js',
-        assets + 'sherpa-onnx-wasm-main-asr.js',
+        assets + 'sherpa-onnx-asr-v1.12.32.js',
+        assets + 'sherpa-onnx-wasm-main-asr-v1.12.32.js',
       );
       await ready;
       const names = [

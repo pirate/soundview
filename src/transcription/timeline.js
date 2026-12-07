@@ -47,7 +47,7 @@ export function drawCaptionWords(ctx, words, timeline, bottom, dpr) {
   ctx.beginPath();
   ctx.rect(0, 0, width, bottom);
   ctx.clip();
-  ctx.font = `600 ${14 * dpr}px system-ui, sans-serif`;
+  ctx.font = `600 ${16 * dpr}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'bottom';
   ctx.lineJoin = 'round';
@@ -64,9 +64,9 @@ export function drawCaptionWords(ctx, words, timeline, bottom, dpr) {
     const lane = used.findIndex(edge => edge + 4 * dpr <= x - half);
     if (lane < 0) continue;
     used[lane] = x + half;
-    const y = baseline - (3 + lane * 17) * dpr;
+    const y = baseline - (3 + lane * 20) * dpr;
     ctx.strokeStyle = '#101219';
-    ctx.lineWidth = 3 * dpr;
+    ctx.lineWidth = 4 * dpr;
     ctx.strokeText(text, x, y);
     ctx.fillStyle = '#fff';
     ctx.fillText(text, x, y);

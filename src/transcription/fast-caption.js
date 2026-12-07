@@ -6,7 +6,7 @@ const ASSET_NAMES = [
   'joiner.int8.onnx',
   'tokens.txt',
   'bpe.model',
-  'sherpa-onnx-wasm-main-asr.wasm',
+  'sherpa-onnx-wasm-main-asr-v1.12.32.wasm',
   'sherpa-onnx-wasm-main-fa.wasm',
   'sherpa-onnx-wasm-main-fa.data',
 ];

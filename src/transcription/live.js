@@ -137,9 +137,10 @@ export function initCaptions(context, input, { onActive, onWords }) {
       }
     }
 
-    // The streaming runtime uses shared WASM memory; the first unisolated
-    // visit can still run Fluid Speech Pro without interrupting the page.
-    if (!crossOriginIsolated || !/^en(?:-|$)/i.test(navigator.language))
+    // The streaming model can run on the first visit without isolated WASM.
+    // Keep slower single-threaded Fluid inference off that path unless needed
+    // as a fallback; it can otherwise contend with real-time captions.
+    if (!/^en(?:-|$)/i.test(navigator.language))
       return startFluid();
     startFastCaptions(context, input, {
       capture,
@@ -151,17 +152,23 @@ export function initCaptions(context, input, { onActive, onWords }) {
       onFailure(error) {
         console.error('Fast captions:', error);
         current.fast = false;
-        if (session === current && !current.node)
+        if (session === current && !current.node) {
           showStatus('Loading speech model…');
+          if (!current.worker) startFluid();
+        }
       },
     })
       .then(() => {
         if (session !== current) return;
         current.fast = true;
         activate();
-        startFluid();
+        if (crossOriginIsolated) startFluid();
       })
-      .catch(() => startFluid());
+      .catch((error) => {
+        if (session !== current) return;
+        console.warn('Streaming captions unavailable:', error);
+        startFluid();
+      });
   }
 
   button.addEventListener('click', () => {

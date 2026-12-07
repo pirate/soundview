@@ -12,7 +12,7 @@ from urllib.request import urlretrieve
 import zipfile
 
 BASE = "https://github.com/k2-fsa/sherpa-onnx/releases/download"
-ASR = "sherpa-onnx-wasm-simd-v1.13.3-en-asr-zipformer"
+ASR = "sherpa-onnx-wasm-simd-v1.12.32-en-asr-zipformer"
 MODEL = (
     "sherpa-onnx-x-asr-160ms-streaming-zipformer-transducer-zh-en-punct-int8-2026-06-05"
 )
@@ -20,10 +20,10 @@ FA = "sherpa-onnx-v2.0.1-wasm-fa-english-mfa-v3.1.0"
 
 SOURCES = [
     (
-        "v1.13.3",
+        "v1.12.32",
         ASR,
         ".tar.bz2",
-        "1803c3f36ebfe1aaa40b0aaa466dffab44e9d447de605a6464614169ad3a44f8",
+        "32e1ecfec964b97026d36ddc13a72bc0f51ff24e2379a46de3d2fc43b7120176",
         (
             "sherpa-onnx-asr.js",
             "sherpa-onnx-wasm-main-asr.js",
@@ -98,11 +98,17 @@ def main(out: Path, local: Path | None = None) -> None:
     # The browser runtime is independent of the demo's unrelated default weights.
     script = out / "sherpa-onnx-wasm-main-asr.js"
     text = script.read_text()
-    first = text.index('if(!Module["expectedDataFileDownloads"])')
-    last = text.index("var arguments_", first)
-    if "loadPackage(metadata)" not in text[first:last]:
+    first = text.index("if(!Module.expectedDataFileDownloads)")
+    last = text.index("var moduleOverrides", first)
+    if 'loadPackage({"files":' not in text[first:last]:
         raise ValueError("Unexpected compiled demo preload format")
     script.write_text(text[:first] + text[last:])
+
+    # Loaded together by the worker. Keep old JS and WASM browser cache
+    # entries from mixing with this runtime without invalidating model weights.
+    for name in SOURCES[0][4]:
+        stem, suffix = name.rsplit(".", 1)
+        (out / name).rename(out / f"{stem}-v1.12.32.{suffix}")
 
     # The alignment helper's exports otherwise assume a DOM window.
     script = out / "sherpa-onnx-forced-aligner.js"
